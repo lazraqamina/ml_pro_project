@@ -1,0 +1,2 @@
+2026-05-08 16:04:50,963 | INFO | Configuration: models=['ht', 'knn', 'sgd'], epsilon=0.1, threshold=0.05
+2026-05-08 16:04:50,988 | ERROR | Fatal error: DriftDetector.__init__() got an unexpected keyword argument 'threshold'

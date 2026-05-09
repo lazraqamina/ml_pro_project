@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-05-08T16:39:44.016811",
+  "system": {
+    "status": "stopped",
+    "uptime_seconds": 0.792939
+  },
+  "performance": {
+    "step": 1,
+    "accuracy": 0.0,
+    "total_errors": 1,
+    "drift_events": 2
+  },
+  "current_model": "ht",
+  "models_performance": {
+    "ht": {
+      "correct": 1,
+      "total": 2
+    }
+  },
+  "bandit_distribution": {
+    "ht": 2
+  }
+}

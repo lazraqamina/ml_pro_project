@@ -1,0 +1,2 @@
+2026-05-08 16:03:15,465 | INFO | Configuration: models=['ht', 'knn', 'sgd'], epsilon=0.1, threshold=0.05
+2026-05-08 16:03:15,500 | ERROR | Fatal error: ModelManager.__init__() takes 1 positional argument but 2 were given

@@ -1,0 +1,522 @@
+"""
+AutoML Streaming System - Core Processing Module
+Enterprise-grade online learning with bandit algorithms and drift detection
+"""
+
+import json
+import logging
+import psutil
+from typing import Dict, Any, Optional
+from datetime import datetime
+
+logger = logging.getLogger(__name__)
+
+
+class AutoMLProcessor:
+    """
+    Core processor for AutoML streaming system
+    Handles online learning, model selection, and drift detection
+    """
+    
+    def __init__(self, config: Optional[Dict[str, Any]] = None):
+        """
+        Initialize the AutoML processor
+        
+        Args:
+            config: Configuration dictionary for the processor
+        """
+        self.config = config or {}
+        self.stats = self._initialize_stats()
+        
+    # =========================================================================
+    # PRIMARY PROCESSING METHOD
+    # =========================================================================
+    
+    def process_step(
+        self,
+        step: int,
+        features: Any,
+        true_label: Any
+    ) -> Dict[str, Any]:
+        """
+        Process a single step of the streaming pipeline
+        
+        Args:
+            step: Current step number
+            features: Input features for prediction
+            true_label: True label for the sample
+            
+        Returns:
+            Dictionary containing step results and metrics
+        """
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 1. MODEL INFERENCE - Get predictions from all models              │
+        # └─────────────────────────────────────────────────────────────────────┘
+        predictions = self._get_model_predictions(features)
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 2. BANDIT SELECTION - Choose optimal model                        │
+        # └─────────────────────────────────────────────────────────────────────┘
+        selected_model = self._select_optimal_model()
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 3. STATISTICS TRACKING - Record selection metrics                 │
+        # └─────────────────────────────────────────────────────────────────────┘
+        self._track_model_selection(selected_model)
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 4. PREDICTION EXTRACTION - Get prediction from selected model     │
+        # └─────────────────────────────────────────────────────────────────────┘
+        prediction = self._extract_prediction(predictions, selected_model)
+        
+        if prediction is None:
+            logger.warning(f"Step {step}: No prediction for model {selected_model}")
+            return self._create_empty_result(step)
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 5. ERROR CALCULATION - Compute performance metrics                │
+        # └─────────────────────────────────────────────────────────────────────┘
+        error, reward = self._calculate_performance(prediction, true_label)
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 6. ONLINE LEARNING - Update models with new data                  │
+        # └─────────────────────────────────────────────────────────────────────┘
+        self._update_learning_systems(selected_model, reward, features, true_label)
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 7. DRIFT DETECTION - Monitor concept drift                        │
+        # └─────────────────────────────────────────────────────────────────────┘
+        drift_detected = self._detect_drift(step, error)
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 8. MODEL PERFORMANCE TRACKING - Update accuracy metrics           │
+        # └─────────────────────────────────────────────────────────────────────┘
+        self._update_model_performance(selected_model, error)
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 9. SYSTEM METRICS - Collect CPU/RAM usage                         │
+        # └─────────────────────────────────────────────────────────────────────┘
+        system_metrics = self._collect_system_metrics()
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 10. METRICS UPDATE - Update monitoring system                     │
+        # └─────────────────────────────────────────────────────────────────────┘
+        self._update_metrics_system(step, selected_model, error, reward)
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 11. STATE PERSISTENCE - Save for real-time dashboard              │
+        # └─────────────────────────────────────────────────────────────────────┘
+        self._persist_system_state(system_metrics, selected_model)
+        
+        # ┌─────────────────────────────────────────────────────────────────────┐
+        # │ 12. LOGGING - Record step information                             │
+        # └─────────────────────────────────────────────────────────────────────┘
+        self._log_step_performance(step, selected_model, prediction, true_label, 
+                                   error, system_metrics, drift_detected)
+        
+        return self._create_result(step, selected_model, prediction, error, 
+                                   reward, system_metrics, drift_detected)
+    
+    # =========================================================================
+    # PRIVATE METHODS - Core Operations
+    # =========================================================================
+    
+    def _get_model_predictions(self, features: Any) -> Dict[str, Any]:
+        """
+        Get predictions from all available models
+        
+        Args:
+            features: Input features
+            
+        Returns:
+            Dictionary of model predictions
+        """
+        return self.models.predict(features)
+    
+    def _select_optimal_model(self) -> str:
+        """
+        Select optimal model using bandit algorithm
+        
+        Returns:
+            Selected model name
+        """
+        return self.bandit.select_model()
+    
+    def _track_model_selection(self, model: str) -> None:
+        """
+        Track bandit selection statistics
+        
+        Args:
+            model: Selected model name
+        """
+        self.stats["bandit_selections"].setdefault(model, 0)
+        self.stats["bandit_selections"][model] += 1
+    
+    def _extract_prediction(self, predictions: Dict[str, Any], model: str) -> Any:
+        """
+        Extract prediction for selected model
+        
+        Args:
+            predictions: Dictionary of all model predictions
+            model: Selected model name
+            
+        Returns:
+            Prediction value or None
+        """
+        return predictions.get(model)
+    
+    def _calculate_performance(self, prediction: Any, true_label: Any) -> tuple:
+        """
+        Calculate error and reward based on prediction accuracy
+        
+        Args:
+            prediction: Model prediction
+            true_label: True label
+            
+        Returns:
+            Tuple of (error, reward)
+        """
+        error = int(prediction != true_label)
+        reward = 1 - error
+        return error, reward
+    
+    def _update_learning_systems(
+        self,
+        model: str,
+        reward: float,
+        features: Any,
+        true_label: Any
+    ) -> None:
+        """
+        Update all learning systems with new data
+        
+        Args:
+            model: Selected model
+            reward: Calculated reward
+            features: Input features
+            true_label: True label
+        """
+        # Update bandit algorithm
+        self.bandit.update(model, reward)
+        
+        # Update models for online learning
+        self.models.learn(features, true_label)
+    
+    def _detect_drift(self, step: int, error: int) -> bool:
+        """
+        Detect concept drift in data stream
+        
+        Args:
+            step: Current step number
+            error: Error indicator (0 or 1)
+            
+        Returns:
+            Boolean indicating if drift was detected
+        """
+        drift_detected = self.drift_detector.update(error)
+        
+        if drift_detected:
+            self.bandit.reset()
+            self.stats["drift_alerts"].append({
+                "step": step,
+                "timestamp": datetime.now().isoformat(),
+                "error_rate": self.drift_detector.error_rate
+            })
+            logger.warning(f"⚠️ Concept drift detected at step {step}")
+        
+        return drift_detected
+    
+    def _update_model_performance(self, model: str, error: int) -> None:
+        """
+        Update model performance statistics
+        
+        Args:
+            model: Model name
+            error: Error indicator (0 or 1)
+        """
+        # Initialize model stats if not exists
+        if model not in self.stats["model_performance"]:
+            self.stats["model_performance"][model] = {
+                "correct": 0,
+                "total": 0,
+                "accuracy": 0.0,
+                "last_update": datetime.now().isoformat()
+            }
+        
+        # Update statistics
+        perf = self.stats["model_performance"][model]
+        perf["total"] += 1
+        
+        if error == 0:
+            perf["correct"] += 1
+        
+        # Recalculate accuracy
+        perf["accuracy"] = perf["correct"] / perf["total"]
+        perf["last_update"] = datetime.now().isoformat()
+        
+        # Update total errors counter
+        self.stats["total_errors"] += error
+    
+    def _collect_system_metrics(self) -> Dict[str, float]:
+        """
+        Collect system resource metrics
+        
+        Returns:
+            Dictionary with CPU and RAM usage
+        """
+        return {
+            "cpu_percent": psutil.cpu_percent(interval=0.1),
+            "ram_percent": psutil.virtual_memory().percent,
+            "ram_used_gb": psutil.virtual_memory().used / (1024 ** 3),
+            "ram_available_gb": psutil.virtual_memory().available / (1024 ** 3),
+            "timestamp": datetime.now().isoformat()
+        }
+    
+    def _update_metrics_system(self, step: int, model: str, error: int, reward: float) -> None:
+        """
+        Update the centralized metrics system
+        
+        Args:
+            step: Current step number
+            model: Selected model
+            error: Error indicator
+            reward: Reward value
+        """
+        self.metrics.update(step, model, error, reward)
+    
+    def _persist_system_state(self, system_metrics: Dict[str, float], model: str) -> None:
+        """
+        Save current system state for dashboard visualization
+        
+        Args:
+            system_metrics: System resource metrics
+            model: Selected model name
+        """
+        total_steps = self.stats["total_steps"]
+        current_accuracy = self._calculate_current_accuracy()
+        
+        state = {
+            "version": "1.0",
+            "timestamp": datetime.now().isoformat(),
+            "step": total_steps,
+            "accuracy": round(current_accuracy, 4),
+            "total_errors": self.stats["total_errors"],
+            "total_predictions": total_steps,
+            "cpu_percent": round(system_metrics["cpu_percent"], 1),
+            "ram_percent": round(system_metrics["ram_percent"], 1),
+            "ram_used_gb": round(system_metrics["ram_used_gb"], 2),
+            "current_model": model,
+            "drift_events": len(self.stats["drift_alerts"]),
+            "recent_drift": self.stats["drift_alerts"][-1] if self.stats["drift_alerts"] else None,
+            "model_performance": self.stats["model_performance"],
+            "bandit_distribution": self.stats["bandit_selections"],
+            "bandit_values": {
+                model: self.bandit.values.get(model, 0) 
+                for model in self.stats["bandit_selections"]
+            }
+        }
+        
+        try:
+            with open("shared_state.json", "w", encoding="utf-8") as f:
+                json.dump(state, f, indent=2, ensure_ascii=False)
+        except Exception as e:
+            logger.debug(f"Unable to persist state: {str(e)}")
+    
+    def _log_step_performance(
+        self,
+        step: int,
+        model: str,
+        prediction: Any,
+        true_label: Any,
+        error: int,
+        system_metrics: Dict[str, float],
+        drift_detected: bool
+    ) -> None:
+        """
+        Log step performance information
+        
+        Args:
+            step: Current step number
+            model: Selected model
+            prediction: Model prediction
+            true_label: True label
+            error: Error indicator
+            system_metrics: System metrics
+            drift_detected: Drift detection flag
+        """
+        # Log every 50 steps or when drift is detected
+        if step % 50 == 0 or drift_detected:
+            accuracy = self._calculate_current_accuracy()
+            
+            drift_marker = " 🔄 DRIFT" if drift_detected else ""
+            
+            logger.info(
+                f"Step {step:5d} | "
+                f"Model: {model:<8} | "
+                f"Pred: {prediction} → Actual: {true_label} | "
+                f"Error: {error} | "
+                f"Acc: {accuracy:.3f} | "
+                f"CPU: {system_metrics['cpu_percent']:.0f}% | "
+                f"RAM: {system_metrics['ram_percent']:.0f}%"
+                f"{drift_marker}"
+            )
+    
+    def _calculate_current_accuracy(self) -> float:
+        """
+        Calculate current overall accuracy
+        
+        Returns:
+            Current accuracy value
+        """
+        total_steps = self.stats["total_steps"]
+        if total_steps == 0:
+            return 0.0
+        
+        return 1 - (self.stats["total_errors"] / total_steps)
+    
+    # =========================================================================
+    # HELPER METHODS
+    # =========================================================================
+    
+    def _initialize_stats(self) -> Dict[str, Any]:
+        """
+        Initialize statistics dictionary
+        
+        Returns:
+            Initialized statistics dictionary
+        """
+        return {
+            "total_steps": 0,
+            "total_errors": 0,
+            "model_performance": {},
+            "drift_alerts": [],
+            "bandit_selections": {},
+            "start_time": datetime.now(),
+            "last_update": None
+        }
+    
+    def _create_empty_result(self, step: int) -> Dict[str, Any]:
+        """
+        Create empty result for failed steps
+        
+        Args:
+            step: Current step number
+            
+        Returns:
+            Empty result dictionary
+        """
+        return {
+            "step": step,
+            "success": False,
+            "error": "No prediction available"
+        }
+    
+    def _create_result(
+        self,
+        step: int,
+        model: str,
+        prediction: Any,
+        error: int,
+        reward: float,
+        system_metrics: Dict[str, float],
+        drift_detected: bool
+    ) -> Dict[str, Any]:
+        """
+        Create detailed result dictionary
+        
+        Args:
+            step: Current step number
+            model: Selected model
+            prediction: Model prediction
+            error: Error indicator
+            reward: Reward value
+            system_metrics: System metrics
+            drift_detected: Drift detection flag
+            
+        Returns:
+            Result dictionary
+        """
+        return {
+            "success": True,
+            "step": step,
+            "selected_model": model,
+            "prediction": prediction,
+            "error": error,
+            "reward": reward,
+            "drift_detected": drift_detected,
+            "system_metrics": system_metrics,
+            "timestamp": datetime.now().isoformat()
+        }
+
+
+# =============================================================================
+# INTEGRATION WITH YOUR EXISTING SYSTEM
+# =============================================================================
+
+class AutoMLIntegration:
+    """
+    Integration wrapper for existing AutoML system
+    """
+    
+    def __init__(self, models, bandit, drift_detector, metrics):
+        """
+        Initialize integration with existing components
+        
+        Args:
+            models: ModelManager instance
+            bandit: EpsilonGreedy instance
+            drift_detector: DriftDetector instance
+            metrics: SystemMetrics instance
+        """
+        self.models = models
+        self.bandit = bandit
+        self.drift_detector = drift_detector
+        self.metrics = metrics
+    
+    def create_processor(self) -> AutoMLProcessor:
+        """
+        Create configured processor instance
+        
+        Returns:
+            Configured AutoMLProcessor
+        """
+        processor = AutoMLProcessor()
+        
+        # Attach existing components
+        processor.models = self.models
+        processor.bandit = self.bandit
+        processor.drift_detector = self.drift_detector
+        processor.metrics = self.metrics
+        
+        return processor
+
+
+# =============================================================================
+# USAGE EXAMPLE
+# =============================================================================
+
+"""
+Example usage with your existing system:
+
+```python
+# Initialize your components
+models = ModelManager()
+bandit = EpsilonGreedy(["ht", "knn", "sgd"])
+drift_detector = DriftDetector(threshold=0.05)
+metrics = SystemMetrics()
+
+# Create integration
+integration = AutoMLIntegration(models, bandit, drift_detector, metrics)
+processor = integration.create_processor()
+
+# Process steps
+for step, (x, y) in enumerate(data_stream.stream(), start=1):
+    result = processor.process_step(step, x, y)
+    
+    if result["success"]:
+        print(f"Step {step}: {result['selected_model']} - Error: {result['error']}")
+    
+    # Update your stats
+    stats["total_steps"] = step
+    stats["total_errors"] = processor.stats["total_errors"]

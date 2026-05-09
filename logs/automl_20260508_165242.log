@@ -1,0 +1,4 @@
+2026-05-08 16:52:42 | INFO     | AutoML | 🚀 AutoML System initialized
+2026-05-08 16:52:42 | INFO     | AutoML | Configuration: models=['ht', 'knn', 'sgd', 'rf'], epsilon=0.1, threshold=0.05
+2026-05-08 16:52:42 | INFO     | AutoML | ✅ Data stream initialized: data/dataset.csv
+2026-05-08 16:52:42 | ERROR    | AutoML | ❌ Setup failed: ModelManager.__init__() takes 1 positional argument but 2 were given

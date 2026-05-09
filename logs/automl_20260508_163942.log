@@ -1,0 +1,15 @@
+2026-05-08 16:39:42 | INFO     | AutoML | 🚀 AutoML System initialized
+2026-05-08 16:39:42 | INFO     | AutoML | Configuration: models=['ht', 'knn', 'sgd', 'rf'], epsilon=0.1, threshold=0.05
+2026-05-08 16:39:42 | INFO     | AutoML | ✅ Data stream initialized: data/dataset.csv
+2026-05-08 16:39:42 | ERROR    | AutoML | ❌ Setup failed: ModelManager.__init__() takes 1 positional argument but 2 were given
+2026-05-08 16:39:42 | INFO     | Step    1 | Model: ht | Error: 0 | Acc: 1.000
+2026-05-08 16:39:43 | INFO     | Step    2 | Model: ht | Error: 0 | Acc: 1.000
+2026-05-08 16:39:43 | INFO     | Step    3 | Model: ht | Error: 1 | Acc: 0.667
+2026-05-08 16:39:43 | INFO     | Step    4 | Model: ht | Error: 0 | Acc: 0.750
+2026-05-08 16:39:43 | INFO     | Step    5 | Model: sgd | Error: 1 | Acc: 0.600
+2026-05-08 16:39:43 | INFO     | Step    6 | Model: ht | Error: 0 | Acc: 0.667
+2026-05-08 16:39:43 | INFO     | Step    7 | Model: ht | Error: 1 | Acc: 0.571
+2026-05-08 16:39:43 | INFO     | Step    8 | Model: ht | Error: 0 | Acc: 0.625
+2026-05-08 16:39:43 | INFO     | Step    9 | Model: ht | Error: 1 | Acc: 0.556
+2026-05-08 16:39:43 | INFO     | Step    1 | Model: ht | Error: 1 | Acc: 0.000
+2026-05-08 16:39:43 | INFO     | Step   10 | Model: ht | Error: 0 | Acc: 0.600
